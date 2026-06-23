@@ -90,7 +90,7 @@ y_recovered <- undifference(w, y[1:(length(delta) - 1)],
                             d = 1, D = 1, s = 12)
 ```
 
-See `example.R` for the full Air Passengers comparison using
+See `R/example.ipynb` for the full Air Passengers comparison using
 `forecast::Arima`.
 
 ## Notes on the R port
