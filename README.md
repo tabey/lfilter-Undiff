@@ -9,6 +9,36 @@ Two language ports are provided:
 - **Python** (`main.py`) — uses `scipy.signal.lfilter` for the inverse filter.
 - **R** (`main.r`) — uses a direct recursive loop, no external signal-processing package required.
 
+## Motivation: why this exists
+
+Most time-series libraries that support SARIMA (`statsmodels.SARIMAX`,
+`pmdarima`, `forecast::Arima`, `stats::arima`, etc.) perform differencing
+and undifferencing *internally* as part of fitting and forecasting. That
+internal machinery is:
+
+- **Not exposed as a reusable primitive.** You cannot grab "just the
+  undifferencing step" and apply it to forecasts produced by a different
+  model, a custom estimator, or a model fit on already-differenced data.
+- **Often partial.** Existing implementations can handle undifferencing
+  cleanly but only with specific backshift operators and require nested `diff()` calls that
+  don't generalize to arbitrary $(d, D, s)$.
+
+This project extracts the undifferencing step as a **standalone,
+composable utility** that:
+
+1. Handles the **general case** — arbitrary $d \geq 0$, $D \geq 0$, and
+   seasonal period $s \geq 1$, including $d > 1$ and $D > 1$.
+2. Works on **any** forecast array, regardless of which model produced
+   it (SARIMA, ETS-on-differenced-data, neural nets, hand-written
+   estimators, etc.).
+3. Is **identical in behavior across Python and R**, so pipelines that
+  span both languages get bit-for-bit-compatible inverse transforms.
+4. Is **decoupled from fitting**, enabling workflows like: difference
+  once → fit many candidate models on the stationary series → undifference
+  each model's forecasts with one shared function.
+
+> TL;DR: Existing libraries can *do* differencing — but only on their own terms, inside their own model objects, on their own forecasts. This project puts that control back in your hands: you decide what to difference, which model to fit on the stationary series, and how to map forecasts back — for any valid $(d,D,s)$ triple, in either Python or R. It's *your* pipeline.
+
 ## How it works
 
 The pipeline has two stages: **differencing** (before fitting) and
